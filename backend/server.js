@@ -3,29 +3,54 @@ import mongoose from "mongoose";
 import dotenv from "dotenv";
 import cors from "cors";
 
-import authRoutes from "./routes/authRoutes.js"; 
-import cartRoutes from "./routes/CartRoutes.js"; // ✅ Import cart routes
-// import orderRoutes from "./routes/orders.js"; // Later
+import authRoutes from "./routes/authRoutes.js";
+import cartRoutes from "./routes/CartRoutes.js";
 
 dotenv.config();
 
 const app = express();
-app.use(cors({
-  origin: "http://localhost:5173",
-  credentials: true
-}));
+
+/*
+  Allow multiple origins:
+  - Local development
+  - Production frontend (Vercel)
+*/
+
+const allowedOrigins = [
+  "http://localhost:5173",
+  "https://nextek-frontend-g1j4.vercel.app"
+];
+
+app.use(
+  cors({
+    origin: function (origin, callback) {
+      // allow requests with no origin (mobile apps, curl, postman)
+      if (!origin) return callback(null, true);
+
+      if (allowedOrigins.indexOf(origin) === -1) {
+        return callback(new Error("CORS not allowed"), false);
+      }
+
+      return callback(null, true);
+    },
+    credentials: true
+  })
+);
 
 app.use(express.json());
 
-// ✅ Register routes
+// Routes
 app.use("/api/auth", authRoutes);
-app.use("/api/cart", cartRoutes); // ✅ Cart route
+app.use("/api/cart", cartRoutes);
 
 const PORT = process.env.PORT || 5000;
 
-mongoose.connect(process.env.MONGO_URI)
+mongoose
+  .connect(process.env.MONGO_URI)
   .then(() => {
     console.log("MongoDB connected");
-    app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+    app.listen(PORT, () =>
+      console.log(`Server running on port ${PORT}`)
+    );
   })
-  .catch(err => console.log(err));
+  .catch((err) => console.log(err));
